@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% block title %}Riwayat Kunjungan — E-Pos PeTIK{% endblock %}
+{% block page_title %}Riwayat Kunjungan{% endblock %}
+{% block page_subtitle %}Daftar seluruh kunjungan tamu{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+
+  <!-- Filter Bar -->
+  <form method="GET" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 mb-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
+      <div class="lg:col-span-2">
+        <label class="block text-xs font-semibold text-gray-500 mb-1">Cari</label>
+        <div class="relative">
+          <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+          <input type="text" name="search" value="{{ search }}"
+            class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none text-sm"
+            placeholder="Nama, NIK, atau staf...">
+        </div>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-500 mb-1">Status</label>
+        <select name="status" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+          <option value="all" {{ 'selected' if status == 'all' }}>Semua Status</option>
+          <option value="Masih di dalam" {{ 'selected' if status == 'Masih di dalam' }}>Masih di Dalam</option>
+          <option value="Sudah Keluar" {{ 'selected' if status == 'Sudah Keluar' }}>Sudah Keluar</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-500 mb-1">Keperluan</label>
+        <select name="keperluan" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+          <option value="all" {{ 'selected' if keperluan == 'all' }}>Semua Keperluan</option>
+          <option value="Lembaga" {{ 'selected' if keperluan == 'Lembaga' }}>Lembaga</option>
+          <option value="Pribadi" {{ 'selected' if keperluan == 'Pribadi' }}>Pribadi</option>
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-xs font-semibold text-gray-500 mb-1">Bertemu</label>
+        <select name="staf" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+          <option value="all" {{ 'selected' if staf_id == 'all' }}>Semua Staf</option>
+          {% for s in staf_list %}
+            <option value="{{ s.id }}" {{ 'selected' if staf_id|string == s.id|string }}>{{ s.nama }}</option>
+          {% endfor %}
+        </select>
+      </div>
+
+      <div class="flex gap-2">
+        <button type="submit" class="flex-1 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition-all">
+          <i class="fas fa-filter mr-1"></i> Filter
+        </button>
+        <a href="{{ url_for('riwayat') }}" class="bg-gray-100 hover:bg-gray-200 text-gray-600 text-sm font-semibold py-2.5 px-4 rounded-xl transition-all">
+          <i class="fas fa-rotate-left"></i>
+        </a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end mt-3">
+      <div>
+        <label class="block text-xs font-semibold text-gray-500 mb-1">Dari Tanggal</label>
+        <input type="date" name="date_from" value="{{ date_from }}" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+      </div>
+      <div>
+        <label class="block text-xs font-semibold text-gray-500 mb-1">Sampai Tanggal</label>
+        <input type="date" name="date_to" value="{{ date_to }}" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+      </div>
+      <div class="lg:col-span-4 flex justify-end items-center gap-2">
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 rounded-full text-xs font-semibold">
+          <span class="w-2 h-2 bg-green-500 rounded-full pulse-dot"></span>
+          {{ active_count }} Aktif
+        </span>
+        <span class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-100 text-gray-600 rounded-full text-xs font-semibold">
+          {{ total_count }} Total
+        </span>
+      </div>
+    </div>
+  </form>
+
+  <!-- Table -->
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-200">
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Foto</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Nama</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">NIK</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Keperluan</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Bertemu</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Jam Masuk</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Jam Keluar</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Status</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for d in data %}
+            <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td class="px-4 py-3">
+                {% if d.foto %}
+                  <img src="{{ url_for('static', filename='uploads/' + d.foto) }}" class="photo-thumb shadow-sm" alt="{{ d.nama_tamu }}">
+                {% else %}
+                  <img src="https://ui-avatars.com/api/?name={{ d.nama_tamu|urlencode }}&background=6366f1&color=fff&size=48" class="photo-thumb shadow-sm" alt="{{ d.nama_tamu }}">
+                {% endif %}
+              </td>
+              <td class="px-4 py-3 font-semibold text-gray-800">
+                <a href="{{ url_for('riwayat_tamu', no_ktp=d.no_ktp) }}" class="hover:text-brand-600 transition-colors">{{ d.nama_tamu }}</a>
+              </td>
+              <td class="px-4 py-3 text-gray-500 font-mono text-xs">{{ d.no_ktp }}</td>
+              <td class="px-4 py-3">
+                <span class="inline-flex items-center gap-2 px-2.5 py-1 rounded-full text-xs font-semibold {{ 'bg-blue-100 text-blue-700' if d.keperluan == 'Lembaga' else 'bg-purple-100 text-purple-700' }}">
+                  {% if d.keperluan == 'Lembaga' %}
+                    <i class="fas fa-building text-[11px]"></i>
+                  {% else %}
+                    <i class="fas fa-user text-[11px]"></i>
+                  {% endif %}
+                  {{ d.keperluan }}
+                </span>
+              </td>
+              <td class="px-4 py-3 text-gray-600 text-xs">{{ d.staf_nama or '—' }}</td>
+              <td class="px-4 py-3 text-gray-500 text-xs">{{ d.jam_masuk.strftime('%d/%m/%Y %H:%M') }}</td>
+              <td class="px-4 py-3 text-gray-500 text-xs">{{ d.jam_keluar.strftime('%d/%m/%Y %H:%M') if d.jam_keluar else '—' }}</td>
+              <td class="px-4 py-3">
+                {% if d.status == 'Masih di dalam' %}
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                    <span class="w-2 h-2 bg-green-500 rounded-full inline-block mr-1 pulse-dot"></span> Masih di dalam
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-gray-100 text-gray-500">
+                    <i class="fas fa-check mr-1"></i> Sudah Keluar
+                  </span>
+                {% endif %}
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-2">
+                  <a href="{{ url_for('riwayat_tamu', no_ktp=d.no_ktp) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-brand-50 text-brand-700 text-xs font-semibold rounded-lg hover:bg-brand-100 transition-all">
+                    <i class="fas fa-eye"></i> Detail
+                  </a>
+
+                  {% if d.status == 'Masih di dalam' %}
+                    <form method="POST" action="{{ url_for('checkout', kunjungan_id=d.id) }}" onsubmit="return confirm('Checkout tamu {{ d.nama_tamu }} sekarang?');">
+                      <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 bg-orange-500 text-white text-xs font-semibold rounded-lg hover:bg-orange-600 transition-all shadow-sm">
+                        <i class="fas fa-sign-out-alt"></i> Checkout
+                      </button>
+                    </form>
+                  {% endif %}
+
+                  {% if d.status == 'Masih di dalam' %}
+                    <span class="hidden">&nbsp;</span>
+                  {% endif %}
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if not data %}
+      <div class="text-center py-12">
+        <i class="fas fa-inbox text-4xl text-gray-300 mb-3"></i>
+        <p class="text-gray-400 font-medium">Tidak ada data kunjungan</p>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}

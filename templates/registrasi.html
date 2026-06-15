@@ -1,0 +1,1105 @@
+{% extends "base.html" %}
+
+{% block title %}Registrasi Tamu — E-Pos PeTIK{% endblock %}
+{% block page_title %}Registrasi Tamu{% endblock %}
+{% block page_subtitle %}Formulir pendaftaran kunjungan tamu baru{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* Section card - DIPERBAIKI: hapus overflow hidden */
+  .form-section {
+    background: white;
+    border-radius: 16px;
+    border: 1px solid #f1f5f9;
+    box-shadow: 0 2px 8px -2px rgba(0,0,0,0.06);
+    /* overflow: hidden; <-- DIHAPUS agar dropdown tidak terpotong */
+    position: relative;
+  }
+  .form-section-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .form-section-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .form-section-body {
+    padding: 20px;
+    /* overflow: visible; <-- TAMBAHAN */
+  }
+
+  /* Input group */
+  .input-group { position: relative; }
+  .input-group .input-icon {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #94a3b8;
+    transition: color 0.2s ease;
+    pointer-events: none;
+    font-size: 14px;
+    z-index: 1;
+  }
+  .input-group input:focus ~ .input-icon,
+  .input-group select:focus ~ .input-icon {
+    color: #6366f1;
+  }
+  .input-group input,
+  .input-group select {
+    padding-left: 42px;
+  }
+
+  /* Textarea with icon */
+  .textarea-group { position: relative; }
+  .textarea-group .textarea-icon {
+    position: absolute;
+    left: 14px;
+    top: 14px;
+    color: #94a3b8;
+    transition: color 0.2s ease;
+    pointer-events: none;
+    font-size: 14px;
+  }
+  .textarea-group textarea:focus ~ .textarea-icon {
+    color: #6366f1;
+  }
+  .textarea-group textarea {
+    padding-left: 42px;
+  }
+
+  /* Custom select arrow */
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+    appearance: none;
+    -webkit-appearance: none;
+  }
+
+  /* ============================================ */
+  /* KTP SUGGESTION DROPDOWN - DIPERBAIKI LAGI    */
+  /* ============================================ */
+  .suggestion-wrapper {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: calc(100% + 6px); /* Beri jarak dari input */
+    z-index: 1000; /* Z-index sangat tinggi */
+    pointer-events: none;
+  }
+  .suggestion-wrapper.active {
+    pointer-events: auto;
+  }
+
+  .suggestion-dropdown {
+    background: white;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    box-shadow:
+      0 20px 40px -10px rgba(0,0,0,0.2),
+      0 8px 16px -8px rgba(0,0,0,0.15),
+      0 0 0 1px rgba(0,0,0,0.02);
+    max-height: 320px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: dropdownFadeIn 0.2s ease-out;
+  }
+
+  @keyframes dropdownFadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-6px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .suggestion-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    background: linear-gradient(to bottom, #f8fafc, #f1f5f9);
+    border-bottom: 1px solid #e2e8f0;
+    position: sticky;
+    top: 0;
+    z-index: 2;
+  }
+  .suggestion-header-left {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: #475569;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+  .suggestion-header-left i {
+    color: #6366f1;
+    font-size: 10px;
+  }
+  .suggestion-count-badge {
+    background: #6366f1;
+    color: white;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 10px;
+    min-width: 20px;
+    text-align: center;
+  }
+
+  .suggestion-list {
+    overflow-y: auto;
+    flex: 1;
+    padding: 6px;
+  }
+  .suggestion-list::-webkit-scrollbar {
+    width: 6px;
+  }
+  .suggestion-list::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  .suggestion-list::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 3px;
+  }
+  .suggestion-list::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  .suggestion-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 12px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    border-radius: 10px;
+    border: 1px solid transparent;
+  }
+  .suggestion-item:hover {
+    background: #eef2ff;
+    border-color: #c7d2fe;
+    transform: translateX(2px);
+  }
+  .suggestion-item:active {
+    background: #e0e7ff;
+  }
+
+  .suggestion-avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    object-fit: cover;
+    flex-shrink: 0;
+    border: 2px solid white;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    background: #e2e8f0;
+  }
+
+  .suggestion-info {
+    flex: 1;
+    min-width: 0;
+  }
+  .suggestion-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1e293b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    margin-bottom: 2px;
+  }
+  .suggestion-ktp {
+    font-size: 11px;
+    color: #64748b;
+    font-family: 'Courier New', monospace;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+
+  .suggestion-arrow {
+    color: #cbd5e1;
+    font-size: 11px;
+    transition: all 0.15s ease;
+    flex-shrink: 0;
+  }
+  .suggestion-item:hover .suggestion-arrow {
+    color: #6366f1;
+    transform: translateX(3px);
+  }
+
+  /* Loading state */
+  .suggestion-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px 16px;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 500;
+  }
+  .suggestion-loading i {
+    color: #6366f1;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Empty state */
+  .suggestion-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 28px 16px;
+    text-align: center;
+  }
+  .suggestion-empty-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+  .suggestion-empty-icon i {
+    color: #94a3b8;
+    font-size: 18px;
+  }
+  .suggestion-empty-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: #475569;
+    margin-bottom: 2px;
+  }
+  .suggestion-empty-desc {
+    font-size: 11px;
+    color: #94a3b8;
+  }
+
+  /* Camera viewfinder */
+  .viewfinder {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4/3;
+    background: #0f172a;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 2px solid #1e293b;
+  }
+  .viewfinder::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background:
+      linear-gradient(90deg, transparent 49.5%, rgba(99,102,241,0.3) 49.5%, rgba(99,102,241,0.3) 50.5%, transparent 50.5%),
+      linear-gradient(0deg, transparent 49.5%, rgba(99,102,241,0.3) 49.5%, rgba(99,102,241,0.3) 50.5%, transparent 50.5%);
+    pointer-events: none;
+    z-index: 5;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .viewfinder.active::before { opacity: 1; }
+
+  .viewfinder .corner {
+    position: absolute;
+    width: 30px;
+    height: 30px;
+    border: 3px solid rgba(99,102,241,0.8);
+    z-index: 10;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+  .viewfinder.active .corner { opacity: 1; }
+  .corner-tl { top: 20%; left: 25%; border-right: none; border-bottom: none; border-radius: 4px 0 0 0; }
+  .corner-tr { top: 20%; right: 25%; border-left: none; border-bottom: none; border-radius: 0 4px 0 0; }
+  .corner-bl { bottom: 20%; left: 25%; border-right: none; border-top: none; border-radius: 0 0 0 4px; }
+  .corner-br { bottom: 20%; right: 25%; border-left: none; border-top: none; border-radius: 0 0 4px 0; }
+
+  .btn-camera {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 16px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+  }
+
+  .guide-card {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border-radius: 16px;
+    border: 1px solid #e2e8f0;
+    padding: 20px;
+  }
+  .guide-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+  }
+  .guide-item:not(:last-child) {
+    border-bottom: 1px dashed #e2e8f0;
+  }
+  .guide-icon {
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .required {
+    color: #ef4444;
+    font-weight: 700;
+  }
+
+  .ktp-counter {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 11px;
+    font-weight: 600;
+    color: #94a3b8;
+    pointer-events: none;
+    font-family: 'Courier New', monospace;
+    background: rgba(255,255,255,0.9);
+    padding: 2px 6px;
+    border-radius: 4px;
+    z-index: 2;
+  }
+  .ktp-counter.complete { color: #10b981; background: #ecfdf5; }
+  .ktp-counter.partial { color: #f59e0b; background: #fffbeb; }
+
+  .empty-alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 14px 16px;
+    background: #fffbeb;
+    border: 1px solid #fde68a;
+    border-radius: 12px;
+    color: #92400e;
+    font-size: 13px;
+  }
+
+  .submit-area {
+    background: white;
+    border-radius: 16px;
+    border: 1px solid #f1f5f9;
+    padding: 20px;
+    box-shadow: 0 2px 8px -2px rgba(0,0,0,0.06);
+  }
+
+  .photo-captured-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: rgba(16,185,129,0.9);
+    color: white;
+    padding: 6px 12px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 15;
+    backdrop-filter: blur(4px);
+  }
+
+  @media (max-width: 640px) {
+    .form-section-body { padding: 16px; }
+    .btn-camera { padding: 8px 12px; font-size: 12px; }
+    .suggestion-dropdown { max-height: 280px; }
+  }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto fade-in space-y-4">
+
+  <!-- ====== SECTION 1: DATA TAMU ====== -->
+  <div class="form-section">
+    <div class="form-section-header">
+      <div class="form-section-icon bg-blue-100">
+        <i class="fas fa-id-card text-blue-600 text-sm"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+          <span class="step-badge bg-blue-600 text-white">1</span>
+          Data Tamu
+        </h3>
+        <p class="text-xs text-slate-500 mt-0.5">Masukkan identitas tamu yang berkunjung</p>
+      </div>
+    </div>
+
+    <div class="form-section-body">
+      <form id="form-registrasi" method="POST">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <!-- Nomor KTP -->
+          <div class="relative" style="overflow: visible;">
+            <label class="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wide">
+              Nomor KTP <span class="required">*</span>
+            </label>
+            <div class="input-group">
+              <i class="fas fa-fingerprint input-icon"></i>
+              <input type="text"
+                     id="input-ktp"
+                     name="no_ktp"
+                     maxlength="16"
+                     inputmode="numeric"
+                     autocomplete="off"
+                     value="{{ form_data.get('no_ktp', '') }}"
+                     class="w-full px-4 py-3 pr-16 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all text-sm font-mono"
+                     placeholder="Masukkan 16 digit NIK"
+                     required>
+              <span id="ktp-counter" class="ktp-counter">0/16</span>
+            </div>
+
+            <!-- Container saran KTP - DIPERBAIKI -->
+            <div id="ktp-suggestions" class="suggestion-wrapper"></div>
+
+            <p class="text-[11px] text-slate-400 mt-1.5 flex items-center gap-1">
+              <i class="fas fa-circle-info text-[10px]"></i>
+              KTP yang pernah terdaftar akan muncul sebagai saran otomatis
+            </p>
+          </div>
+
+          <!-- Nama Tamu -->
+          <div>
+            <label class="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wide">
+              Nama Lengkap <span class="required">*</span>
+            </label>
+            <div class="input-group">
+              <i class="fas fa-user input-icon"></i>
+              <input type="text"
+                     id="input-nama"
+                     name="nama_tamu"
+                     value="{{ form_data.get('nama_tamu', '') }}"
+                     class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all text-sm"
+                     placeholder="Nama sesuai KTP"
+                     required>
+            </div>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ====== SECTION 2: KEPERLUAN KUNJUNGAN ====== -->
+  <div class="form-section">
+    <div class="form-section-header">
+      <div class="form-section-icon bg-violet-100">
+        <i class="fas fa-clipboard-list text-violet-600 text-sm"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+          <span class="step-badge bg-violet-600 text-white">2</span>
+          Tujuan Kunjungan
+        </h3>
+        <p class="text-xs text-slate-500 mt-0.5">Pilih keperluan dan staf yang akan ditemui</p>
+      </div>
+    </div>
+
+    <div class="form-section-body">
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+        <!-- Keperluan -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wide">
+            Klasifikasi Keperluan <span class="required">*</span>
+          </label>
+          <div class="input-group">
+            <i class="fas fa-briefcase input-icon"></i>
+            <select id="input-keperluan"
+                    name="keperluan"
+                    form="form-registrasi"
+                    class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all text-sm"
+                    required>
+              <option value="">-- Pilih Keperluan --</option>
+              <option value="Lembaga" {{ 'selected' if form_data.get('keperluan') == 'Lembaga' }}>Keperluan Lembaga / Instansi</option>
+              <option value="Pribadi" {{ 'selected' if form_data.get('keperluan') == 'Pribadi' }}>Keperluan Pribadi</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Bertemu Dengan -->
+        <div>
+          <label class="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wide">
+            Bertemu Dengan <span class="required">*</span>
+          </label>
+
+          <div class="mt-3">
+            <label class="block text-[11px] font-semibold text-slate-600 mb-1 uppercase tracking-wide">
+              No WhatsApp Staff
+            </label>
+            <input type="text"
+                   id="input-no-whatsapp-staf"
+                   class="w-full px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 text-slate-700 focus:ring-2 focus:ring-brand-500 outline-none transition-all text-sm font-mono"
+                   value=""
+                   placeholder="Otomatis terisi dari pilihan staf"
+                   readonly>
+          </div>
+
+
+
+
+          {% if staf_list %}
+            <div class="input-group">
+              <i class="fas fa-user-tie input-icon"></i>
+              <select id="input-staf"
+                      name="staf_id"
+                      form="form-registrasi"
+                      class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all text-sm"
+                      required>
+                <option value="">-- Pilih Staf --</option>
+                {% for s in staf_list %}
+                  <option value="{{ s.id }}" data-no-whatsapp="{{ s.no_whatsapp or '' }}" {{ 'selected' if form_data.get('staf_id')|string == s.id|string }}>
+                    {{ s.nama }}{% if s.jabatan %} — {{ s.jabatan }}{% endif %}
+                  </option>
+
+                {% endfor %}
+              </select>
+            </div>
+          {% else %}
+            <div class="empty-alert">
+              <div class="w-8 h-8 bg-amber-200 rounded-lg flex items-center justify-center flex-shrink-0">
+                <i class="fas fa-triangle-exclamation text-amber-700 text-sm"></i>
+              </div>
+              <div>
+                <p class="font-bold text-sm mb-0.5">Belum Ada Data Staf</p>
+                <p class="text-xs">Hubungi admin untuk menambahkan data staf pada menu <strong>Data Staf</strong>.</p>
+              </div>
+            </div>
+          {% endif %}
+        </div>
+
+        <!-- Keterangan -->
+        <div class="md:col-span-2">
+          <label class="block text-xs font-bold text-slate-600 mb-2 uppercase tracking-wide">
+            Keterangan Tambahan
+          </label>
+          <div class="textarea-group">
+            <i class="fas fa-note-sticky textarea-icon"></i>
+            <textarea id="input-keterangan"
+                      name="keterangan"
+                      form="form-registrasi"
+                      rows="3"
+                      class="w-full px-4 py-3 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 focus:border-brand-500 outline-none transition-all text-sm resize-none"
+                      placeholder="Catatan tambahan mengenai kunjungan (opsional)">{{ form_data.get('keterangan', '') }}</textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SECTION 3: FOTO TAMU ====== -->
+  <div class="form-section">
+    <div class="form-section-header">
+      <div class="form-section-icon bg-emerald-100">
+        <i class="fas fa-camera text-emerald-600 text-sm"></i>
+      </div>
+      <div class="flex-1 min-w-0">
+        <h3 class="font-bold text-slate-800 text-sm sm:text-base flex items-center gap-2">
+          <span class="step-badge bg-emerald-600 text-white">3</span>
+          Foto Tamu
+        </h3>
+        <p class="text-xs text-slate-500 mt-0.5">Ambil foto tamu menggunakan kamera</p>
+      </div>
+    </div>
+
+    <div class="form-section-body">
+      <div class="grid grid-cols-1 lg:grid-cols-5 gap-5">
+
+        <!-- Camera Viewfinder -->
+        <div class="lg:col-span-3">
+          <div id="viewfinder" class="viewfinder">
+            <video id="camera-video" class="w-full h-full object-cover hidden" autoplay playsinline muted></video>
+            <img id="captured-photo" class="w-full h-full object-cover hidden" alt="Hasil foto tamu">
+
+            <div class="corner corner-tl"></div>
+            <div class="corner corner-tr"></div>
+            <div class="corner corner-bl"></div>
+            <div class="corner corner-br"></div>
+
+            <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center px-6">
+              <div class="w-16 h-16 bg-slate-800 rounded-2xl flex items-center justify-center mb-3">
+                <i class="fas fa-camera text-2xl text-slate-500"></i>
+              </div>
+              <p class="text-slate-400 text-sm font-semibold">Kamera Belum Aktif</p>
+              <p class="text-slate-500 text-xs mt-1">Klik tombol "Aktifkan Kamera" untuk memulai</p>
+            </div>
+          </div>
+
+          <canvas id="camera-canvas" class="hidden"></canvas>
+          <input type="hidden" name="foto_data" id="foto-data" form="form-registrasi">
+
+          <div class="flex flex-wrap items-center gap-2 mt-3">
+            <select id="camera-select" class="flex-1 min-w-[120px] px-3 py-2.5 rounded-xl border border-slate-300 focus:ring-2 focus:ring-brand-500 outline-none text-xs font-medium bg-white"></select>
+            <button type="button" id="btn-start-camera" onclick="startCamera()"
+              class="btn-camera bg-brand-600 hover:bg-brand-700 text-white">
+              <i class="fas fa-power-off"></i>
+              <span>Aktifkan</span>
+            </button>
+            <button type="button" id="btn-capture" onclick="capturePhoto()" disabled
+              class="btn-camera bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 disabled:cursor-not-allowed text-white">
+              <i class="fas fa-camera"></i>
+              <span>Ambil Foto</span>
+            </button>
+            <button type="button" id="btn-retake" onclick="retakePhoto()" class="hidden btn-camera bg-slate-200 hover:bg-slate-300 text-slate-700">
+              <i class="fas fa-rotate-left"></i>
+              <span>Ulangi</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Guide Panel -->
+        <div class="lg:col-span-2">
+          <div class="guide-card h-full">
+            <h4 class="font-bold text-slate-800 text-sm mb-3 flex items-center gap-2">
+              <i class="fas fa-lightbulb text-amber-500"></i>
+              Panduan Foto
+            </h4>
+            <div class="space-y-0">
+              <div class="guide-item">
+                <div class="guide-icon bg-emerald-100">
+                  <i class="fas fa-face-smile text-emerald-600 text-xs"></i>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-slate-700">Wajah Terlihat Jelas</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Pastikan wajah tidak terhalang</p>
+                </div>
+              </div>
+              <div class="guide-item">
+                <div class="guide-icon bg-amber-100">
+                  <i class="fas fa-sun text-amber-600 text-xs"></i>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-slate-700">Pencahayaan Cukup</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Hindari backlight atau gelap</p>
+                </div>
+              </div>
+              <div class="guide-item">
+                <div class="guide-icon bg-blue-100">
+                  <i class="fas fa-glasses text-blue-600 text-xs"></i>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-slate-700">Lepas Aksesoris</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Lepas kacamata hitam/topi</p>
+                </div>
+              </div>
+              <div class="guide-item">
+                <div class="guide-icon bg-violet-100">
+                  <i class="fas fa-arrow-right-to-bracket text-violet-600 text-xs"></i>
+                </div>
+                <div>
+                  <p class="text-sm font-semibold text-slate-700">Hadap Kamera</p>
+                  <p class="text-[11px] text-slate-500 mt-0.5">Posisi wajah tegak lurus</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-200">
+              <div class="flex items-start gap-2 text-[11px] text-slate-500">
+                <i class="fas fa-circle-info text-brand-500 mt-0.5"></i>
+                <p>Gunakan dropdown kamera jika tersedia lebih dari satu perangkat kamera.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- ====== SUBMIT AREA ====== -->
+  <div class="submit-area">
+    <div class="flex flex-col sm:flex-row gap-3">
+      <button type="submit" form="form-registrasi"
+        class="flex-1 bg-gradient-to-r from-brand-600 to-brand-700 hover:from-brand-700 hover:to-brand-800 text-white font-bold py-3.5 px-6 rounded-xl transition-all shadow-lg shadow-brand-500/20 hover:shadow-brand-500/30 flex items-center justify-center gap-2 text-sm">
+        <i class="fas fa-save"></i>
+        <span>Simpan Kunjungan</span>
+      </button>
+      <a href="{{ url_for('registrasi') }}"
+        class="sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold py-3.5 px-6 rounded-xl transition-all flex items-center justify-center gap-2 text-sm">
+        <i class="fas fa-rotate-left"></i>
+        <span>Reset</span>
+      </a>
+    </div>
+  </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  // ========== KTP COUNTER ==========
+  const ktpInput = document.getElementById('input-ktp');
+  const ktpCounter = document.getElementById('ktp-counter');
+
+  function updateKtpCounter() {
+    const len = ktpInput.value.length;
+    ktpCounter.textContent = `${len}/16`;
+    ktpCounter.classList.remove('complete', 'partial');
+    if (len === 16) ktpCounter.classList.add('complete');
+    else if (len > 0) ktpCounter.classList.add('partial');
+  }
+  ktpInput.addEventListener('input', updateKtpCounter);
+  updateKtpCounter();
+
+  // ========== AUTO-SUGGEST NOMOR KTP (DIPERBAIKI) ==========
+  const suggestionBox = document.getElementById('ktp-suggestions');
+  const namaInput = document.getElementById('input-nama');
+  let debounceTimer = null;
+  let isSuggestionOpen = false;
+
+  function showSuggestions(html) {
+    suggestionBox.innerHTML = html;
+    suggestionBox.classList.add('active');
+    isSuggestionOpen = true;
+  }
+
+  function hideSuggestions() {
+    suggestionBox.classList.remove('active');
+    suggestionBox.innerHTML = '';
+    isSuggestionOpen = false;
+  }
+
+  ktpInput.addEventListener('input', function () {
+    const q = this.value.trim();
+    clearTimeout(debounceTimer);
+
+    if (q.length < 3) {
+      hideSuggestions();
+      return;
+    }
+
+    // Tampilkan loading state
+    showSuggestions(`
+      <div class="suggestion-dropdown">
+        <div class="suggestion-loading">
+          <i class="fas fa-spinner"></i>
+          <span>Mencari data tamu...</span>
+        </div>
+      </div>
+    `);
+
+    debounceTimer = setTimeout(() => {
+      fetch(`/api/ktp-suggest?q=${encodeURIComponent(q)}`)
+        .then(res => {
+          if (!res.ok) throw new Error('Network error');
+          return res.json();
+        })
+        .then(data => renderSuggestions(data, q))
+        .catch(() => {
+          showSuggestions(`
+            <div class="suggestion-dropdown">
+              <div class="suggestion-empty">
+                <div class="suggestion-empty-icon">
+                  <i class="fas fa-triangle-exclamation"></i>
+                </div>
+                <p class="suggestion-empty-title">Gagal Memuat Data</p>
+                <p class="suggestion-empty-desc">Periksa koneksi internet Anda</p>
+              </div>
+            </div>
+          `);
+        });
+    }, 300);
+  });
+
+  function escapeHtml(str) {
+    if (!str) return '';
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  function highlightMatch(text, query) {
+    if (!query) return escapeHtml(text);
+    const escaped = escapeHtml(text);
+    const regex = new RegExp(`(${query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+    return escaped.replace(regex, '<mark style="background:#fef08a;color:#854d0e;padding:0 2px;border-radius:2px;font-weight:700">$1</mark>');
+  }
+
+  function renderSuggestions(items, query) {
+    if (!items || items.length === 0) {
+      showSuggestions(`
+        <div class="suggestion-dropdown">
+          <div class="suggestion-header">
+            <div class="suggestion-header-left">
+              <i class="fas fa-magnifying-glass"></i>
+              <span>Hasil Pencarian</span>
+            </div>
+            <span class="suggestion-count-badge">0</span>
+          </div>
+          <div class="suggestion-empty">
+            <div class="suggestion-empty-icon">
+              <i class="fas fa-user-slash"></i>
+            </div>
+            <p class="suggestion-empty-title">Data Tidak Ditemukan</p>
+            <p class="suggestion-empty-desc">KTP "${escapeHtml(query)}" belum pernah terdaftar</p>
+          </div>
+        </div>
+      `);
+      return;
+    }
+
+    const itemsHtml = items.map(item => {
+      const nama = escapeHtml(item.nama_tamu || '');
+      const ktp = escapeHtml(item.no_ktp || '');
+      const fotoSrc = item.foto
+        ? `/static/uploads/${encodeURIComponent(item.foto)}`
+        : `https://ui-avatars.com/api/?name=${encodeURIComponent(item.nama_tamu)}&background=6366f1&color=fff&size=80&bold=true`;
+
+      return `
+        <div class="suggestion-item"
+             data-ktp="${ktp}"
+             data-nama="${nama}">
+          <img src="${fotoSrc}"
+               class="suggestion-avatar"
+               alt=""
+               onerror="this.src='https://ui-avatars.com/api/?name=${encodeURIComponent(item.nama_tamu)}&background=6366f1&color=fff&size=80&bold=true'">
+          <div class="suggestion-info">
+            <p class="suggestion-name">${highlightMatch(item.nama_tamu, query)}</p>
+            <p class="suggestion-ktp">${highlightMatch(item.no_ktp, query)}</p>
+          </div>
+          <i class="fas fa-chevron-right suggestion-arrow"></i>
+        </div>
+      `;
+    }).join('');
+
+    showSuggestions(`
+      <div class="suggestion-dropdown">
+        <div class="suggestion-header">
+          <div class="suggestion-header-left">
+            <i class="fas fa-magnifying-glass"></i>
+            <span>Data Ditemukan</span>
+          </div>
+          <span class="suggestion-count-badge">${items.length}</span>
+        </div>
+        <div class="suggestion-list">
+          ${itemsHtml}
+        </div>
+      </div>
+    `);
+
+    // Attach click handlers
+    suggestionBox.querySelectorAll('.suggestion-item').forEach(el => {
+      el.addEventListener('click', () => {
+        ktpInput.value = el.dataset.ktp;
+        namaInput.value = el.dataset.nama;
+        hideSuggestions();
+        updateKtpCounter();
+        namaInput.focus();
+        namaInput.select();
+      });
+    });
+  }
+
+  // Keyboard navigation
+  ktpInput.addEventListener('keydown', function (e) {
+    if (!isSuggestionOpen) return;
+    const items = suggestionBox.querySelectorAll('.suggestion-item');
+    if (!items.length) return;
+
+    let activeIdx = Array.from(items).findIndex(el => el.classList.contains('active'));
+
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      items.forEach(el => el.classList.remove('active'));
+      activeIdx = (activeIdx + 1) % items.length;
+      items[activeIdx].classList.add('active');
+      items[activeIdx].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      items.forEach(el => el.classList.remove('active'));
+      activeIdx = activeIdx <= 0 ? items.length - 1 : activeIdx - 1;
+      items[activeIdx].classList.add('active');
+      items[activeIdx].scrollIntoView({ block: 'nearest' });
+    } else if (e.key === 'Enter' && activeIdx >= 0) {
+      e.preventDefault();
+      items[activeIdx].click();
+    } else if (e.key === 'Escape') {
+      hideSuggestions();
+    }
+  });
+
+  // Klik di luar untuk menutup dropdown
+  document.addEventListener('click', (e) => {
+    if (!suggestionBox.contains(e.target) && e.target !== ktpInput) {
+      hideSuggestions();
+    }
+  });
+
+  // ========== KAMERA ==========
+  const video = document.getElementById('camera-video');
+  const canvas = document.getElementById('camera-canvas');
+  const capturedImg = document.getElementById('captured-photo');
+  const placeholder = document.getElementById('camera-placeholder');
+  const viewfinder = document.getElementById('viewfinder');
+  const cameraSelect = document.getElementById('camera-select');
+  const btnStart = document.getElementById('btn-start-camera');
+  const btnCapture = document.getElementById('btn-capture');
+  const btnRetake = document.getElementById('btn-retake');
+  const fotoDataInput = document.getElementById('foto-data');
+  const noWhatsappInput = document.getElementById('input-no-whatsapp-staf');
+
+  let currentStream = null;
+
+
+  async function populateCameraList() {
+    try {
+      const devices = await navigator.mediaDevices.enumerateDevices();
+      const videoInputs = devices.filter(d => d.kind === 'videoinput');
+      cameraSelect.innerHTML = '';
+      if (videoInputs.length === 0) {
+        cameraSelect.innerHTML = '<option value="">Tidak ada kamera</option>';
+        return;
+      }
+      videoInputs.forEach((d, i) => {
+        const opt = document.createElement('option');
+        opt.value = d.deviceId;
+        opt.textContent = d.label || `Kamera ${i + 1}`;
+        cameraSelect.appendChild(opt);
+      });
+    } catch (err) {
+      cameraSelect.innerHTML = '<option value="">Gagal membaca kamera</option>';
+    }
+  }
+
+  async function startCamera() {
+    try {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+      }
+      const deviceId = cameraSelect.value;
+      const constraints = {
+        video: deviceId ? { deviceId: { exact: deviceId } } : true,
+        audio: false
+      };
+      currentStream = await navigator.mediaDevices.getUserMedia(constraints);
+      video.srcObject = currentStream;
+      video.classList.remove('hidden');
+      placeholder.classList.add('hidden');
+      capturedImg.classList.add('hidden');
+      viewfinder.classList.add('active');
+      btnCapture.disabled = false;
+      btnRetake.classList.add('hidden');
+
+      const badge = viewfinder.querySelector('.photo-captured-badge');
+      if (badge) badge.remove();
+
+      await populateCameraList();
+    } catch (err) {
+      alert('Tidak dapat mengakses kamera: ' + err.message);
+    }
+  }
+
+  function capturePhoto() {
+    const w = video.videoWidth || 640;
+    const h = video.videoHeight || 480;
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, w, h);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+
+    fotoDataInput.value = dataUrl;
+    capturedImg.src = dataUrl;
+    capturedImg.classList.remove('hidden');
+    video.classList.add('hidden');
+    viewfinder.classList.remove('active');
+
+    const existingBadge = viewfinder.querySelector('.photo-captured-badge');
+    if (existingBadge) existingBadge.remove();
+    const badge = document.createElement('div');
+    badge.className = 'photo-captured-badge';
+    badge.innerHTML = '<i class="fas fa-check-circle"></i> Foto Tersimpan';
+    viewfinder.appendChild(badge);
+
+    if (currentStream) {
+      currentStream.getTracks().forEach(t => t.stop());
+      currentStream = null;
+    }
+    btnCapture.disabled = true;
+    btnRetake.classList.remove('hidden');
+  }
+
+  function retakePhoto() {
+    fotoDataInput.value = '';
+    capturedImg.classList.add('hidden');
+    btnRetake.classList.add('hidden');
+    const badge = viewfinder.querySelector('.photo-captured-badge');
+    if (badge) badge.remove();
+    placeholder.classList.remove('hidden');
+    startCamera();
+  }
+
+  function updateNoWhatsappFromStaff() {
+    const stafSelect = document.getElementById('input-staf');
+    if (!stafSelect || !noWhatsappInput) return;
+
+    const selected = stafSelect.selectedOptions && stafSelect.selectedOptions[0];
+    const value = selected ? selected.dataset.noWhatsapp : '';
+    noWhatsappInput.value = value || '';
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const stafSelect = document.getElementById('input-staf');
+    if (stafSelect) {
+      // Set initial value
+      updateNoWhatsappFromStaff();
+      stafSelect.addEventListener('change', updateNoWhatsappFromStaff);
+    }
+
+    if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices) {
+      populateCameraList();
+    } else {
+      cameraSelect.innerHTML = '<option value="">Browser tidak mendukung</option>';
+      btnStart.disabled = true;
+    }
+  });
+</script>
+{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+
+{% block title %}Data Staf — E-Pos PeTIK{% endblock %}
+{% block page_title %}Data Staf{% endblock %}
+{% block page_subtitle %}Kelola daftar staf yang dapat dikunjungi tamu{% endblock %}
+
+{% block content %}
+<div class="fade-in">
+
+  <div class="flex justify-end mb-4">
+    <button onclick="openModal('modal-add-staf')" class="inline-flex items-center gap-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition-all shadow-lg shadow-brand-500/20">
+      <i class="fas fa-user-plus"></i> Tambah Staf
+    </button>
+  </div>
+
+  <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="bg-gray-50 border-b border-gray-200">
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">#</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Nama</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Jabatan</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">No WhatsApp</th>
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Status</th>
+
+            <th class="text-left px-4 py-3 font-semibold text-gray-600">Aksi</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for s in staf_list %}
+            <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+              <td class="px-4 py-3 text-gray-500">{{ loop.index }}</td>
+              <td class="px-4 py-3 font-semibold text-gray-800">{{ s.nama }}</td>
+              <td class="px-4 py-3 text-gray-600">{{ s.jabatan or '—' }}</td>
+              <td class="px-4 py-3 text-gray-600 font-mono text-xs">{{ s.no_whatsapp or '—' }}</td>
+              <td class="px-4 py-3">
+
+                {% if s.is_active %}
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-700">
+                    <span class="w-2 h-2 bg-green-500 rounded-full inline-block mr-1"></span> Aktif
+                  </span>
+                {% else %}
+                  <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-red-100 text-red-600">
+                    <i class="fas fa-ban mr-1"></i> Nonaktif
+                  </span>
+                {% endif %}
+              </td>
+              <td class="px-4 py-3">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <button onclick="openModal('modal-edit-staf-{{ s.id }}')" class="px-2.5 py-1.5 bg-brand-50 text-brand-700 text-xs font-semibold rounded-lg hover:bg-brand-100 transition-all" title="Edit">
+                    <i class="fas fa-pen"></i>
+                  </button>
+                  <form method="POST" action="{{ url_for('admin_staf_toggle', staf_id=s.id) }}" class="inline">
+                    <button type="submit" class="px-2.5 py-1.5 {{ 'bg-gray-100 text-gray-600 hover:bg-gray-200' if s.is_active else 'bg-green-50 text-green-700 hover:bg-green-100' }} text-xs font-semibold rounded-lg transition-all" title="{{ 'Nonaktifkan' if s.is_active else 'Aktifkan' }}">
+                      <i class="fas {{ 'fa-toggle-on' if s.is_active else 'fa-toggle-off' }}"></i>
+                    </button>
+                  </form>
+                  <form method="POST" action="{{ url_for('admin_staf_delete', staf_id=s.id) }}" class="inline" onsubmit="return confirm('Hapus staf {{ s.nama }}? Riwayat kunjungan yang terkait tidak akan terhapus.');">
+                    <button type="submit" class="px-2.5 py-1.5 bg-red-50 text-red-600 text-xs font-semibold rounded-lg hover:bg-red-100 transition-all" title="Hapus">
+                      <i class="fas fa-trash"></i>
+                    </button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+
+            <!-- Modal Edit Staf -->
+            <div id="modal-edit-staf-{{ s.id }}" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+              <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl fade-in">
+                <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fas fa-pen text-brand-500"></i> Edit Staf</h3>
+                <form method="POST" action="{{ url_for('admin_staf_edit', staf_id=s.id) }}" class="space-y-4">
+                  <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Nama</label>
+                    <input type="text" name="nama" value="{{ s.nama }}" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">Jabatan</label>
+                    <input type="text" name="jabatan" value="{{ s.jabatan or '' }}" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm" placeholder="Opsional">
+                  </div>
+                  <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-1">No WhatsApp</label>
+                    <input type="text" name="no_whatsapp" value="{{ s.no_whatsapp or '' }}" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm" placeholder="Contoh: 6281234567890" inputmode="tel">
+                  </div>
+                  <div class="flex gap-3 justify-end pt-2">
+
+                    <button type="button" onclick="closeModal('modal-edit-staf-{{ s.id }}')" class="bg-gray-100 text-gray-600 font-semibold py-2.5 px-5 rounded-xl hover:bg-gray-200 transition-all">Batal</button>
+                    <button type="submit" class="bg-brand-600 text-white font-semibold py-2.5 px-5 rounded-xl hover:bg-brand-700 transition-all">Simpan</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if not staf_list %}
+      <div class="text-center py-12">
+        <i class="fas fa-id-badge text-4xl text-gray-300 mb-3"></i>
+        <p class="text-gray-400 font-medium">Belum ada data staf</p>
+        <p class="text-gray-400 text-sm mt-1">Tambahkan staf agar petugas dapat memilih tujuan kunjungan tamu.</p>
+      </div>
+    {% endif %}
+  </div>
+
+</div>
+{% endblock %}
+
+{% block modals %}
+<!-- Modal Tambah Staf -->
+<div id="modal-add-staf" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl fade-in">
+    <h3 class="text-lg font-bold text-gray-800 mb-4 flex items-center gap-2"><i class="fas fa-user-plus text-brand-500"></i> Tambah Staf</h3>
+    <form method="POST" action="{{ url_for('admin_staf_add') }}" class="space-y-4">
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">Nama</label>
+        <input type="text" name="nama" required class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm" placeholder="Nama lengkap staf">
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">Jabatan</label>
+        <input type="text" name="jabatan" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm" placeholder="Opsional, contoh: Manager HRD">
+      </div>
+      <div>
+        <label class="block text-sm font-semibold text-gray-700 mb-1">No WhatsApp</label>
+        <input type="text" name="no_whatsapp" class="w-full px-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-brand-500 outline-none text-sm" placeholder="Contoh: 6281234567890" inputmode="tel">
+      </div>
+      <div class="flex gap-3 justify-end pt-2">
+
+        <button type="button" onclick="closeModal('modal-add-staf')" class="bg-gray-100 text-gray-600 font-semibold py-2.5 px-5 rounded-xl hover:bg-gray-200 transition-all">Batal</button>
+        <button type="submit" class="bg-brand-600 text-white font-semibold py-2.5 px-5 rounded-xl hover:bg-brand-700 transition-all">Simpan</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function openModal(id) {
+    document.getElementById(id).classList.remove('hidden');
+  }
+  function closeModal(id) {
+    document.getElementById(id).classList.add('hidden');
+  }
+</script>
+{% endblock %}
